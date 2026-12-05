@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>救你命300 · 单词快筛器</title>
+  <meta name="description" content="王无术《救你命300 · 核心1000词+V0底表》离线单词快筛 PWA 应用，适配手机、iPad 与安卓平板。">
+
+  <!-- PWA 与 iOS / iPadOS 主屏幕应用配置 -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#f4f8fb" id="meta-theme-color">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="救你命300">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- 移动端 / 平板竖屏遮罩 -->
+    <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+
+    <!-- 侧边栏（平板横屏与桌面常驻；手机与平板竖屏作为左侧抽屉滑出） -->
+    <aside class="sidebar" id="sidebar" aria-label="词库与设置">
+      <div class="sidebar-header">
+        <div class="brand">
+          <img src="./icons/icon.svg" alt="应用图标" class="brand-icon" width="36" height="36">
+          <div class="brand-text">
+            <div class="brand-title">救你命 300</div>
+            <div class="brand-sub">核心 1000 词 + V0 底表</div>
+          </div>
+        </div>
+        <button class="icon-btn mobile-only" id="btn-close-sidebar" aria-label="关闭菜单">✕</button>
+      </div>
+
+      <!-- 总进度概览 -->
+      <div class="sidebar-stats">
+        <div class="stat-top">
+          <span>总体进度</span>
+          <strong id="s-progress-pct">0%</strong>
+        </div>
+        <div class="track"><div class="fill" id="s-fill"></div></div>
+        <div class="stat-pills">
+          <div class="stat-pill know"><span class="dot"></span>认识 <b id="s-know">0</b></div>
+          <div class="stat-pill mid"><span class="dot"></span>模糊 <b id="s-mid">0</b></div>
+          <div class="stat-pill no"><span class="dot"></span>不认识 <b id="s-no">0</b></div>
+          <div class="stat-pill todo"><span class="dot"></span>未判 <b id="s-todo">0</b></div>
+        </div>
+      </div>
+
+      <!-- 词库分组列表 -->
+      <div class="sidebar-scroll">
+        <div class="nav-section-title">词库阶段</div>
+        <div class="filter-list" id="filter-tier-list"></div>
+
+        <div class="nav-section-title">高频与专项</div>
+        <div class="filter-list" id="filter-spec-list"></div>
+
+        <div class="nav-section-title">按掌握状态</div>
+        <div class="filter-list" id="filter-state-list"></div>
+
+        <div class="nav-section-title">快捷工具</div>
+        <div class="tool-grid">
+          <button class="tool-btn" id="btn-open-search">🔍 查词跳转</button>
+          <button class="tool-btn" id="btn-open-export">📤 导出词表</button>
+          <button class="tool-btn" id="btn-open-backup">🔄 进度同步</button>
+          <button class="tool-btn" id="btn-open-settings">⚙️ 学习设置</button>
+        </div>
+
+        <button class="install-banner" id="btn-install-guide">
+          <span class="install-icon">📲</span>
+          <span class="install-copy">
+            <strong>安装到桌面（离线可用）</strong>
+            <small>支持 iPhone / iPad / 安卓平板</small>
+          </span>
+        </button>
+
+        <div class="sidebar-copyright">
+          原著版权归 <strong>王无术</strong> 所有（《王无术极乐宝典·单词篇｜零基础 1000 词三阶救命词表》）。本工具为开源二创，仅供个人学习与非商业交流使用。
+          <button class="link-btn" id="btn-open-about">查看完整声明</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 主工作区 -->
+    <main class="main-area">
+      <!-- 顶部导航栏 -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="btn-open-sidebar" aria-label="打开词库菜单">☰</button>
+          <button class="group-chip" id="btn-group-chip" title="切换词库分组">
+            <span class="group-chip-label" id="current-filter-name">全部词库</span>
+            <span class="group-chip-count" id="top-pos">0 / 0</span>
+            <span class="group-chip-caret">▾</span>
+          </button>
+        </div>
+        <div class="topbar-right">
+          <button class="icon-btn" id="btn-quick-search" title="搜索单词" aria-label="搜索单词">🔍</button>
+          <button class="icon-btn" id="btn-toggle-shuffle" title="切换顺序/乱序" aria-label="乱序模式">🔀</button>
+          <button class="icon-btn" id="btn-toggle-theme" title="切换浅色/暗黑主题" aria-label="切换主题">🌓</button>
+          <button class="icon-btn" id="btn-top-settings" title="学习设置" aria-label="学习设置">⚙️</button>
+        </div>
+      </header>
+
+      <!-- 顶部细进度条与简要统计（移动端可见） -->
+      <div class="mini-progress-bar">
+        <div class="mini-stats">
+          <span>已判 <b id="m-judged">0</b>/<b id="m-total">1282</b></span>
+          <span class="sep">·</span>
+          <span class="c-know">认 <b id="m-know">0</b></span>
+          <span class="c-mid">糊 <b id="m-mid">0</b></span>
+          <span class="c-no">生 <b id="m-no">0</b></span>
+        </div>
+        <div class="track slim"><div class="fill" id="m-fill"></div></div>
+      </div>
+
+      <!-- 学习主舞台 -->
+      <section class="stage" id="quiz-stage">
+        <div class="card-viewport" id="card-viewport">
+          <!-- 滑动方向反馈浮标 -->
+          <div class="swipe-stamp stamp-know" id="stamp-know">认识 ✓</div>
+          <div class="swipe-stamp stamp-no" id="stamp-no">不认识 ✕</div>
+          <div class="swipe-stamp stamp-mid" id="stamp-mid">模糊 ?</div>
+
+          <article class="flashcard" id="flashcard">
+            <div class="card-meta">
+              <div class="meta-left" id="meta-left"></div>
+              <div class="meta-right" id="meta-right"></div>
+            </div>
+
+            <div class="word-hero">
+              <h1 class="word-text" id="word">—</h1>
+              <div class="word-sub-row">
+                <span class="vocab-id" id="vocab-id"></span>
+                <button class="speak-pill" id="b-say" type="button">
+                  <span class="speak-icon">🔊</span>
+                  <span>朗读单词</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 视图切换（窄屏选项卡；平板宽屏可选择同屏显示） -->
+            <div class="segments" id="segments-bar">
+              <button type="button" id="tab-core" class="active">核心考义</button>
+              <button type="button" id="tab-example">真题例句 &amp; 顺译</button>
+            </div>
+
+            <!-- 双面板容器：在平板横屏大视野下可双列/并排呈现 -->
+            <div class="panels-wrap" id="panels-wrap">
+              <div class="panel panel-core" id="panel-core" role="button" tabindex="0" aria-label="展开核心释义"></div>
+              <div class="panel panel-example" id="panel-example" hidden></div>
+            </div>
+
+            <!-- 底部轻提示（手势 / 键盘） -->
+            <div class="card-hint" id="card-hint">
+              点释义区展开 · 左滑不认识 · 上滑模糊 · 右滑认识
+            </div>
+          </article>
+        </div>
+
+        <!-- 底部操作区（大触控区，单手/平板均顺手） -->
+        <div class="bottom-controls">
+          <div class="sub-actions">
+            <button type="button" class="pill-btn" id="b-undo">↩ 撤销</button>
+            <button type="button" class="pill-btn" id="b-reveal-toggle">👁 释义</button>
+            <button type="button" class="pill-btn" id="b-say-example-bar">🎧 例句</button>
+            <button type="button" class="pill-btn" id="b-prev-card" title="上一张（仅浏览不计分）">‹ 上词</button>
+            <button type="button" class="pill-btn" id="b-next-card" title="跳过看下一张">下词 ›</button>
+          </div>
+          <div class="judge-actions">
+            <button type="button" class="judge-btn btn-no" id="b-no">
+              <span class="j-label">不认识</span>
+              <span class="j-meta"><span class="j-count" id="c-no">0</span><span class="j-key">3 / L</span></span>
+            </button>
+            <button type="button" class="judge-btn btn-mid" id="b-mid">
+              <span class="j-label">模糊</span>
+              <span class="j-meta"><span class="j-count" id="c-mid">0</span><span class="j-key">2 / K</span></span>
+            </button>
+            <button type="button" class="judge-btn btn-know" id="b-know">
+              <span class="j-label">认识</span>
+              <span class="j-meta"><span class="j-count" id="c-know">0</span><span class="j-key">1 / J</span></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 完成状态页 -->
+      <section class="done-stage" id="done-stage" hidden>
+        <div class="done-card">
+          <div class="done-emoji">🎉</div>
+          <h2>这一组过完了</h2>
+          <p id="done-text"></p>
+          <div class="done-actions">
+            <button type="button" class="primary-btn" id="done-review">复习模糊 + 不认识</button>
+            <button type="button" class="secondary-btn" id="done-all">切回全部词库</button>
+            <button type="button" class="secondary-btn" id="done-export">导出当前筛选</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 通用弹窗容器：查词搜索 -->
+  <div class="modal" id="modal-search" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>🔍 查词与快速跳转</h3>
+        <button class="icon-btn modal-close" data-close="modal-search">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="search" id="search-input" class="text-input" placeholder="输入英文单词、中文释义或编号（如 24、measure）..." autocomplete="off">
+        <div class="search-meta" id="search-meta">输入关键词即时检索全部 1,282 词</div>
+        <div class="search-results" id="search-results"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：导出词表与复习笔记 -->
+  <div class="modal" id="modal-export" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>📤 导出当前筛选</h3>
+        <button class="icon-btn modal-close" data-close="modal-export">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc" id="export-summary">当前分组共 0 词。</p>
+        <div class="export-group">
+          <h4>纯词表（一行一词）</h4>
+          <div class="btn-row">
+            <button type="button" class="primary-btn" id="x-words-share">📲 系统分享 / 存备忘录</button>
+            <button type="button" class="secondary-btn" id="x-words-copy">📋 一键复制</button>
+            <button type="button" class="secondary-btn" id="x-words-dl">💾 下载 TXT</button>
+          </div>
+        </div>
+        <div class="export-group">
+          <h4>复习笔记（含释义、真题原句与顺译）</h4>
+          <div class="btn-row">
+            <button type="button" class="primary-btn" id="x-notes-share">📲 系统分享 / 存文件</button>
+            <button type="button" class="secondary-btn" id="x-notes-copy">📋 一键复制</button>
+            <button type="button" class="secondary-btn" id="x-notes-dl">💾 下载 TXT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：进度备份与跨设备同步（手机 <-> 平板） -->
+  <div class="modal" id="modal-backup" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>🔄 学习进度备份与跨设备同步</h3>
+        <button class="icon-btn modal-close" data-close="modal-backup">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">进度保存在本机离线缓存中。为了在 <strong>手机与平板之间同步进度</strong>，或防止浏览器清缓存丢失记录，可随时生成备份码：</p>
+        <div class="btn-row">
+          <button type="button" class="primary-btn" id="btn-copy-backup">📋 复制当前进度码</button>
+          <button type="button" class="secondary-btn" id="btn-share-backup">📲 发送给另一台设备</button>
+        </div>
+        <label class="field-label" for="backup-textarea">粘贴来自其他设备的进度码以恢复：</label>
+        <textarea id="backup-textarea" class="code-textarea" rows="3" placeholder="粘贴以 WWS1: 开头的备份码..."></textarea>
+        <div class="btn-row">
+          <button type="button" class="primary-btn" id="btn-restore-backup">恢复进度</button>
+          <button type="button" class="danger-btn" id="btn-reset-progress">清空全部进度</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：学习设置 -->
+  <div class="modal" id="modal-settings" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>⚙️ 学习与设备设置</h3>
+        <button class="icon-btn modal-close" data-close="modal-settings">✕</button>
+      </div>
+      <div class="modal-body settings-list">
+        <div class="setting-item">
+          <div>
+            <strong>切词自动朗读单词</strong>
+            <small>切换到新卡片时自动播放英文发音</small>
+          </div>
+          <label class="switch"><input type="checkbox" id="set-auto-speak"><span class="slider"></span></label>
+        </div>
+        <div class="setting-item">
+          <div>
+            <strong>朗读引擎</strong>
+            <small>离线首选系统语音；若手机静音可切换在线词典音</small>
+          </div>
+          <select id="set-tts-engine" class="compact-select">
+            <option value="tts">系统离线语音 (推荐)</option>
+            <option value="online">在线词典语音 (需联网)</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <div>
+            <strong>发音口音与语速</strong>
+            <small>支持美音 / 英音及语速调节</small>
+          </div>
+          <div class="inline-controls">
+            <select id="set-accent" class="compact-select">
+              <option value="en-US">美音 US</option>
+              <option value="en-GB">英音 UK</option>
+            </select>
+            <select id="set-rate" class="compact-select">
+              <option value="0.8">0.8x 慢速</option>
+              <option value="0.95">0.95x 标准</option>
+              <option value="1.1">1.1x 较快</option>
+            </select>
+          </div>
+        </div>
+        <div class="setting-item">
+          <div>
+            <strong>宽屏/平板同屏显示例句</strong>
+            <small>在 iPad 或平板横屏下同时展示释义与真题例句</small>
+          </div>
+          <label class="switch"><input type="checkbox" id="set-split-view"><span class="slider"></span></label>
+        </div>
+        <div class="setting-item">
+          <div>
+            <strong>手势滑动快筛</strong>
+            <small>支持左滑不认识、上滑模糊、右滑认识</small>
+          </div>
+          <label class="switch"><input type="checkbox" id="set-swipe"><span class="slider"></span></label>
+        </div>
+        <div class="setting-item">
+          <div>
+            <strong>界面主题</strong>
+            <small>夜间背词可切至暗黑护眼模式</small>
+          </div>
+          <select id="set-theme" class="compact-select">
+            <option value="auto">跟随系统</option>
+            <option value="light">浅色纸感</option>
+            <option value="dark">暗黑护眼</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：安装到桌面引导 -->
+  <div class="modal" id="modal-install" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>📲 安装到手机 / 平板桌面</h3>
+        <button class="icon-btn modal-close" data-close="modal-install">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="native-install-box" hidden class="install-action-box">
+          <p>当前浏览器支持直接一键安装为独立离线应用：</p>
+          <button type="button" class="primary-btn full-width" id="btn-trigger-pwa-install">立即安装到桌面</button>
+        </div>
+        <div class="guide-block">
+          <h4>🍎 iPhone / iPad（Safari 浏览器）</h4>
+          <ol>
+            <li>用系统自带 <strong>Safari</strong> 打开本页面（不要在微信内置浏览器内操作）。</li>
+            <li>点击浏览器工具栏上的 <strong>分享图标</strong>（方框带向上箭头）。</li>
+            <li>下滑选择 <strong>「添加到主屏幕」</strong> → 点击右上角 <strong>「添加」</strong>。</li>
+            <li>返回桌面即可像普通 App 一样全屏打开，<strong>断网也能离线背词</strong>。</li>
+          </ol>
+        </div>
+        <div class="guide-block">
+          <h4>🤖 安卓手机 / 安卓平板（Chrome / Edge 等）</h4>
+          <ol>
+            <li>用 Chrome、Edge 或系统自带浏览器打开本页面。</li>
+            <li>点击右上角菜单（⋮）→ 选择 <strong>「安装应用」</strong> 或 <strong>「添加到主屏幕」</strong>。</li>
+            <li>确认安装后，桌面将出现独立图标并自动开启离线缓存。</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：版权与快捷键说明 -->
+  <div class="modal" id="modal-about" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>ℹ️ 版权溯源与操作说明</h3>
+        <button class="icon-btn modal-close" data-close="modal-about">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-block">
+          <h4>版权与溯源声明</h4>
+          <p class="copyright-full">
+            三阶词表体系（T1/T2/T3）、1,000 词真题核心考义、2020–2026 真题原句、紧贴英语语序顺译及附录 V0 282 词原词表均源自<strong>王无术教研《王无术极乐宝典·单词篇｜零基础 1000 词三阶救命词表》</strong>，原著知识产权归原创者<strong>王无术</strong>所有。本 PWA 移动应用的附录 V0 中文释义补全及双面卡片交互程序为<strong>开源二创学习工具</strong>，仅供个人学习与非商业交流使用；任何二次分发或修改须完整保留原作者「王无术」署名及本声明。
+          </p>
+        </div>
+        <div class="guide-block">
+          <h4>外接键盘 / 电脑快捷键</h4>
+          <p class="kbd-list">
+            <kbd>1</kbd>/<kbd>J</kbd> 认识 · <kbd>2</kbd>/<kbd>K</kbd> 模糊 · <kbd>3</kbd>/<kbd>L</kbd> 不认识 ·
+            <kbd>Space</kbd> 展开释义 · <kbd>Tab</kbd>/<kbd>E</kbd> 切换例句 ·
+            <kbd>S</kbd> 朗读单词 · <kbd>R</kbd> 朗读例句 · <kbd>Bksp</kbd> 撤销 ·
+            <kbd>←</kbd>/<kbd>→</kbd> 浏览上下词
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
